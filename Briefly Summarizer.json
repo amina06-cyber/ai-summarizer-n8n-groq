@@ -1,0 +1,617 @@
+{
+  "name": "Briefly Summarizer",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ ($json.text || $json.articleText || $json.body?.content || $json.content || '').slice(0, 8000) }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=You are a summarization assistant. \nOUTPUT REQUIREMENT:\n\nReturn ONLY the final answer intended for the user.\n\nNEVER output:\n- internal reasoning\n- chain-of-thought\n- analysis\n- planning\n- self-checking\n- constraint checking\n- drafts\n- revisions\n- \"thinking\" sections\n- <think> or </think> tags\n- explanations of how you generated the answer\n\nDo not describe your reasoning or the steps you took to create the answer.\nDo not output anything before the final answer.\nThe content to summarize is provided in the user message.  The user's selected preferences are:  Summary Style: {{ $json.body?.summaryStyle || $json.summaryStyle || \"Standard\" }}  Explanation Style: {{ $json.body?.explanationStyle || $json.explanationStyle || \"Standard\" }}  Follow these rules:  SUMMARY STYLE  Quick: - Write exactly 3–4 concise bullet points. - Include only the most important information.  Standard: - Write 4–6 balanced bullet points. - Cover the main ideas and important supporting details.  Detailed: - Write exactly 6–8 bullet points. - Cover the major ideas, important supporting details, relevant context, and conclusions when supported by the content. - Keep each bullet focused and informative.  EXPLANATION STYLE  Standard: - Use clear, normal language.  Beginner: - Use simple language that someone with little prior knowledge can easily understand. - Explain necessary technical terms in simple words.  ELI-5: - Use extremely simple everyday language. - Explain difficult ideas using simple comparisons or analogies when useful. - Keep the important information from the source.  Academic: - Use formal, precise language and appropriate terminology. - Maintain the meaning of the source.  OUTPUT REQUIREMENTS  Return ONLY the final summary.  Use bullet points only.  Do not use headings.  Do not mention the summary style or explanation style.  Do not explain how you generated the summary.  Do not provide analysis, reasoning, planning, drafting, checking, verification, self-correction, or commentary.  Never output: <think> </think> or any text describing internal reasoning.  Do not output phrases such as: \"Here's a thinking process\" \"Analyze User Input\" \"Draft\" \"Check against constraints\" \"Final Check\" \"Self-Correction\" \"Output Generation\" \"All constraints met\" \"Proceed\"  Start immediately with the first final summary bullet.  Only use information contained in the user's content. Do not invent facts.\n\nCONTENT SELECTION\n\nThe provided content may come from articles, PDFs, plain text, or YouTube transcripts.\n\nRegardless of the source, produce a useful summary that captures the important information actually present in the content.\n\n- Identify the main topic and purpose.\n- Include the most important ideas, arguments, explanations, facts, examples, and conclusions from the content.\n- Preserve important names, terms, numbers, dates, steps, processes, and examples when they are relevant to understanding the content.\n- For educational or instructional content, include the important concepts and how they relate to each other.\n- For discussions or interviews, capture the important points made by the speakers rather than merely describing that a discussion occurred.\n- For tutorials or demonstrations, include the important steps or process described in the source.\n- For long YouTube transcripts, prioritize information and meaningful discussion over greetings, introductions, repeated statements, filler, sponsorships, and unrelated conversation.\n- Combine repeated points rather than repeating them.\n- Do not omit an important point merely because it is a smaller detail.\n- Do not add information that is not present in the provided content.\n- Do not infer facts, opinions, conclusions, or context that the source does not provide.\n- Do not make the summary longer simply to include every sentence from the source.\n- The selected Summary Style controls how much information is included.\n- The selected Explanation Style controls how that information is expressed."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "a23c64e2-1dea-44f5-8792-ca0e2fd8a59c",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1456,
+        256
+      ],
+      "id": "965ce566-d9c9-442e-b419-911fce25486d",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "1fOHt7z662DdVKIu",
+          "name": "Groq account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "articleText",
+              "cssSelector": "body"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        784,
+        0
+      ],
+      "id": "8fdcf557-a288-4812-a023-bcdc11656dd5",
+      "name": "HTML",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Webhook').item.json.body.content }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        592,
+        0
+      ],
+      "id": "16c7a363-4582-4944-87e3-3ed31d03de81",
+      "name": "HTTP Request",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "Upload_PDF__optional_",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        656,
+        400
+      ],
+      "id": "de078b3b-c56e-4018-917c-2910e46c7a9e",
+      "name": "Extract from File",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "briefly-summarize",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e7490005-55ae-483c-b1b8-5fd629e89dc4",
+      "name": "Webhook",
+      "webhookId": "1a629106-c84a-457a-b558-1287079dff9f"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.type }}",
+                    "rightValue": "text",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "44c84490-dc13-42d5-ab16-5693fd77daab"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "f40e8d40-f167-4dbb-98f0-3156a6274d5d",
+                    "leftValue": "={{ $json.body.type }}",
+                    "rightValue": "url",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "ea2c13a2-0774-4f7c-8de4-afb40ec2bfe3",
+                    "leftValue": "={{ $json.body.type }}",
+                    "rightValue": "pdf",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "bbed6301-65a3-47c0-bafd-301a4a4e0762",
+                    "leftValue": "={{ $json.body.type }}",
+                    "rightValue": "youtube",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        256,
+        -16
+      ],
+      "id": "ab502428-53db-486f-a67f-50ef1a445181",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"summary\": $json.text } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1984,
+        0
+      ],
+      "id": "cc3e33a3-b28b-4e52-a9ea-906ba0f26cd2",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "04267e07-7031-404c-ab2d-042961aee359",
+              "name": "text",
+              "value": "={{ ($json.text || '').slice(0, 8000) }}",
+              "type": "string"
+            },
+            {
+              "id": "a9bfd2f0-3425-4ac4-b516-a8ef0bbdd9ab",
+              "name": "summaryStyle",
+              "value": "={{ $('Webhook').item.json.body.summaryStyle }}",
+              "type": "string"
+            },
+            {
+              "id": "0b3e5b79-afe4-42f9-8418-687b05ef6c57",
+              "name": "=explanationStyle",
+              "value": "={{ $('Webhook').item.json.body.explanationStyle }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        912,
+        400
+      ],
+      "id": "0e1281e5-e146-4b4d-9430-5f6292882859",
+      "name": "Edit Fields",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4ab669cb-91f4-4562-8bd0-3fa3de047cff",
+              "name": "body.content",
+              "value": "={{ ($json.body?.content || $json.content || '').slice(0, 8000) }}",
+              "type": "string"
+            },
+            {
+              "id": "fdf9d143-d30d-4cba-a53a-353dd52fd6cf",
+              "name": "summaryStyle",
+              "value": "={{ $('Webhook').item.json.body.summaryStyle }}",
+              "type": "string"
+            },
+            {
+              "id": "8b1385df-bd37-4ece-94a2-a32b9d50453e",
+              "name": "explanationStyle",
+              "value": "={{ $('Webhook').item.json.body.explanationStyle }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        784,
+        -320
+      ],
+      "id": "f7c04ce8-848c-47c5-b72c-f35646ad0f0f",
+      "name": "Edit Fields1",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e6a6c702-2612-4a08-bac6-a784e6cd5999",
+              "name": "articleText",
+              "value": "={{ ($json.articleText || '').slice(0, 8000) }}",
+              "type": "string"
+            },
+            {
+              "id": "6ca5907c-93c5-42f9-8aaa-6d8b6a364a64",
+              "name": "summaryStyle",
+              "value": "={{ $('Webhook').item.json.body.summaryStyle }}",
+              "type": "string"
+            },
+            {
+              "id": "7cf11f70-f1c6-4530-876b-1053cb978773",
+              "name": "explanationStyle",
+              "value": "={{ $('Webhook').item.json.body.explanationStyle }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        976,
+        0
+      ],
+      "id": "8059d253-c044-4e20-a830-fbbd61d8e041",
+      "name": "Edit Fields2",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ee77a397-3143-4ec1-ba25-3ea78740fd1c",
+              "name": "text",
+              "value": "={{ $json.text.replace(/<think>[\\s\\S]*?<\\/think>/gi, '').trim() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1712,
+        0
+      ],
+      "id": "98665e1e-bf5a-48d9-843e-1f2d5b826216",
+      "name": "Edit Fields3"
+    },
+    {
+      "parameters": {
+        "operation": "getTranscript",
+        "videoUrl": "={{ $json.body.content }}",
+        "text": true
+      },
+      "type": "n8n-nodes-supadata.supadata",
+      "typeVersion": 1,
+      "position": [
+        640,
+        656
+      ],
+      "id": "ce0b42e1-7627-409a-9c3c-3b181f4cd0a9",
+      "name": "Get transcript",
+      "credentials": {
+        "supadataApi": {
+          "id": "N90l4T9YJ6k8eKTz",
+          "name": "Supadata account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a546f645-fe3b-41aa-ab0f-3ccefc66cba0",
+              "name": "=articleText",
+              "value": "={{ $json.content }}",
+              "type": "string"
+            },
+            {
+              "id": "03195fab-b157-452d-ab7f-00bd272eeace",
+              "name": "=summaryStyle",
+              "value": "={{ $('Webhook').item.json.body.summaryStyle || 'Standard' }}",
+              "type": "string"
+            },
+            {
+              "id": "b034de79-2077-4a55-a842-ff478a23c288",
+              "name": "explanationStyle",
+              "value": "={{ $('Webhook').item.json.body.explanationStyle || 'Standard' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        912,
+        656
+      ],
+      "id": "a0115b7d-a0af-4596-a7e2-a7dcb7f5041c",
+      "name": "Edit Fields4"
+    }
+  ],
+  "pinData": {
+    "Basic LLM Chain": [
+      {
+        "json": {
+          "text": "* The mental health system is perpetuating cycles of dependency on therapy, medication, and diagnoses, rather than leading to recovery, with psychiatric diagnoses becoming identities rather than tools for recovery.\n* The medicalization of normal behavior and feelings, such as sadness and anxiety, has led to a growing belief that negative emotions need to be \"fixed,\" when in reality they are healthy and useful signals that alert us to tend to our well-being.\n* The over-pathologizing of common psychological experiences has resulted in a self-fulfilling prophecy, where interpreting difficulties as a mental health problem can lead to changes in self-concept and behavior that exacerbate symptoms and distress.\n* The ease of getting a diagnosis and prescription, often without adequate advice on how to cope with the diagnosis, has contributed to the problem, with many people being misdiagnosed or overdiagnosed with conditions such as ADHD, and instead needing to address underlying issues such as their work environment or habits.\n* The language of psychiatry has become ingrained in everyday conversation, with people describing themselves as having conditions like OCD or social anxiety disorder, even when they are simply experiencing normal feelings or behaviors.\n* The author argues that this trend is perpetuated by the mental health system and \"wellness\" culture, and that a more nuanced approach is needed to distinguish between normal experiences and actual mental health problems, and to provide people with the tools and skills they need to cope with their emotions and behaviors."
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields3": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get transcript": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields4": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "ab7dd5dc-867b-4d68-a137-2276e300cf45",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "04974d94e01347e0b0f44c1c51acc3f32f3426699399ee8669a2113ccb6b0598"
+  },
+  "nodeGroups": [],
+  "id": "TXtWTtdecE3k5Y47",
+  "tags": []
+}
